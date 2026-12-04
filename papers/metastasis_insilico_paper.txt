@@ -1,0 +1,713 @@
+      Where metastasis is won and lost: an in-silico dissection of
+ dissemination, dormancy and organ colonization across five tumour-
+                         type configurations
+                                            Caitlyn Connor Randels
+                                             Independent Researcher
+                                                  November 2026
+
+
+Abstract
+Background. Metastasis is a quantitatively inefficient process: most cells that leave a primary tumour are lost, a
+minority survive as disseminated tumour cells (DTCs) in a dormant state, and only a small fraction of those ever
+produce an overt lesion. Which step of this cascade exerts the dominant control over the final burden of overt
+metastasis, and whether suppressing overt lesions also empties the dormant reservoir, are questions that are
+difficult to address experimentally because the relevant events are rare, slow and distributed across organs.
+Methods. We built an agent-based, discrete-time stochastic model of the post-dissemination cascade (shedding →
+circulation → arrest in an organ → establishment checkpoint → dormancy → reawakening → overt colonization)
+over a 120-month horizon with monthly time steps, and ran Monte Carlo ensembles of 1,210,000 simulated
+individual histories across 484 conditions. Five tumour-type configurations with distinct organ-permissiveness
+profiles were represented (prostate and ER+ breast → bone; lung and melanoma → lung; colorectal → liver), each
+with 500 independent seeds per condition (2,500 runs per condition). Eight biological control points were
+perturbed as abstract model parameters, singly (dose-response and threshold sweeps), pairwise, in higher-order
+combinations, and with varying onset times. The primary outcomes were the residual dormant reservoir, the overt-
+colonization rate, the organ distribution of lesions, and full elimination (no overt lesion and no dormant DTC at
+month 120).
+Results. In unperturbed simulated populations, 94.5% of the ~240 cells shed over 120 months were cleared, 10.4
+dormant DTCs per host remained at the end of the horizon (at least one in 100% of runs), overt colonization
+occurred in 21.7% of runs (95% CI 20.1%–23.4%), and 94.7% of lesions arose in the tumour type's preferred
+organ, reproducing metastatic inefficiency, a persistent dormant reservoir and organotropism without those
+outcomes being imposed. Perturbations that stabilized dormancy or raised the outgrowth barrier abolished overt
+lesions (<1% of runs) while leaving the dormant reservoir untouched (~10.6 DTCs). Only four control points
+eliminated both lesions and reservoir on their own: a 100-fold reduction in shedding (93.8% of runs fully
+eliminated), a 5-fold reduction in global organ permissiveness (95.2%), a 100-fold increase in dormant-DTC
+clearance (94.1%), and tightening of the establishment checkpoint from 0.65 to 0.875–0.90 (94.0%–98.3%). The
+checkpoint behaved as a tipping point (0.6% of runs eliminated at 0.70 vs 86% at 0.85). Reducing permissiveness
+of the preferred organ alone did not reduce the reservoir and redirected the residual lesions to secondary organs.
+Two-parameter perturbations reached 98.9% full elimination when one of them was the checkpoint; without it,
+three strong perturbations were required (95.8–96.9%). Efficacy decayed with onset time (87.4% at month 1,
+69.6% at month 36, 40.4% at month 60, ~0% at month 108). The bone-tropic prostate configuration was
+consistently the most resistant (76.8% vs 91.8% for lung at the same checkpoint setting).
+Conclusions. In this system, control of the metastatic burden was concentrated at the point of establishment in a
+distant organ and at the permissiveness of the secondary site, rather than downstream of dormancy; measures that
+act only on reawakening or outgrowth produce lesion-free hosts that still carry a full dormant reservoir, and organ-
+selective measures redistribute rather than abolish disease. All results derive from simulated cell populations with
+
+                                                         1
+parameters set by the author rather than from experimental or patient measurements, and the perturbations are
+abstract model parameters, not therapies; the findings are hypotheses about cascade structure, not clinical claims.
+Keywords: metastatic inefficiency; disseminated tumour cells; tumour dormancy; organotropism; seed-and-soil;
+metastatic colonization; agent-based model; Monte Carlo simulation; dose-response; parameter sensitivity
+
+
+1. Introduction
+Metastasis accounts for most cancer mortality, yet as a cell-level process it is strikingly inefficient. Direct
+observation of labelled cells in vivo established that the losses are not uniformly distributed across the cascade: in
+the classic cell-accounting experiments of Luzzi and colleagues, approximately 80% of injected B16F1 melanoma
+cells survived the hepatic microcirculation and extravasated, but only about 1 in 40 extravasated cells initiated a
+micrometastasis and only about 1 in 100 micrometastases progressed to a macroscopic tumour, while roughly a
+third of injected cells persisted as solitary, largely non-proliferating cells [1]. Chambers, Groom and MacDonald
+synthesized this into the now standard view that early mechanical steps are efficient and that the rate-limiting
+failures occur after extravasation, in the initiation and maintenance of growth at the secondary site [2].
+Two consequences of that structure dominate clinical cancer biology. First, hosts can carry disseminated tumour
+cells (DTCs) for years in a dormant, growth-arrested state; dormancy can be sustained at the level of the single
+cell (G0–G1 arrest), of the micrometastatic mass (angiogenic limitation), or through immune control, and the
+dormant compartment is largely refractory to measures that target dividing cells [3]. Second, the destination of the
+cells is not random. Paget's analysis of 735 necropsies of breast cancer argued that secondary growths follow the
+congeniality of the 'soil' rather than chance [4], and modern work frames colonization as a sequence of obstacles
+— infiltration, immune evasion, niche adaptation, latency, and eventual outbreak — in which the compatibility
+between the disseminated cell and the receiving organ determines both where and whether a lesion ever appears
+[5].
+These three features — inefficiency, a persistent dormant reservoir, and organotropism — are individually well
+documented, but their joint quantitative consequences are hard to interrogate experimentally. The events that
+matter are rare (successful colonization), slow (latency over years), spatially distributed across organs, and partly
+unobservable in life (the size of the dormant reservoir). A computational cohort removes those constraints: every
+cell can be followed from shedding to its terminal fate, the dormant reservoir can be counted exactly at any time,
+and individual steps of the cascade can be perturbed in isolation and in combination.
+We therefore constructed an agent-based stochastic model of the post-dissemination cascade and used it to ask
+four questions. (i) When the cascade is parameterized only to be qualitatively realistic — high attrition in the
+circulation, rare outgrowth, seed-and-soil organ preference — what pattern of dissemination, dormancy and
+colonization emerges? (ii) Which step of the cascade is the dominant control point for the final metastatic burden,
+and does the answer differ depending on whether the endpoint is the overt lesion or the dormant reservoir? (iii) Do
+organ-selective and dormancy-directed perturbations suppress disease or merely relocate and conceal it? (iv) How
+do tumour-type organotropism profiles and the timing of a perturbation change the answers? This is an in-silico
+study: the cell populations are simulated and the parameters were set by the author to reproduce qualitative
+features of the published cascade, not fitted to experimental or patient data.
+
+
+
+
+                                                          2
+2. Simulation design
+2.1 Model structure and state variables
+The model follows individual tumour cells released from a primary lesion through a discrete-time cascade with
+monthly steps over a 120-month (10-year) horizon. Shedding is a continuous stochastic stream: the number of
+cells entering the circulation each month is drawn from a Poisson distribution with mean 2.0, giving ~240
+disseminating cells per simulated host over the horizon. Each cell carries three fixed intrinsic traits drawn at
+shedding — an epigenetic-state index (uniform on [0,1]), an immune-evasion score (uniform on [0.3,0.7]) and a
+fitness score (uniform on [0,1]) — and one dynamic trait, dormancy depth.
+A cell occupies one of five states: circulating, dormant in an organ, overt (growing lesion), cleared, or failed-to-
+seed. The monthly transitions are:
+    Circulating attrition. Each circulating cell is cleared with probability 0.6 per month, modulated by its immune-
+     evasion score (a fully evasive cell has half the clearance probability of a fully non-evasive one) and capped at
+     0.99 per month.
+    Arrest. Surviving circulating cells arrest in an organ with probability 0.5 per month; the organ is chosen in
+     proportion to that tumour type's organ-permissiveness profile (Table 2), the model's implementation of seed-
+     and-soil tissue compatibility.
+    Establishment checkpoint. An arrested cell is scored against the receiving tissue on four weighted components
+     (divergence of its epigenetic state from the population mean; compatibility of its fitness with the current
+     systemic state; coherence, the mean of its fitness and the organ's permissiveness; and resemblance to the
+     primary-tumour state of origin). Scores at or above a threshold (baseline 0.65) permit establishment; scores
+     below half the threshold cause elimination of the cell; intermediate scores leave the cell arrested without
+     establishing. The threshold rises by 0.20 when the number of live disseminated cells exceeds 40, representing
+     a load-dependent tightening of host-level control.
+    Seeding. A cell that passes the checkpoint must also exceed a minimum seeding fitness (the product of its
+     fitness and the organ's permissiveness, weighted by its epigenetic state, ≥ 0.15); otherwise it is lost. Cells that
+     seed enter dormancy at depth 0.8.
+    Dormant attrition and maintenance. Dormant DTCs are cleared with probability 0.01 per month (again
+     modulated by immune evasion). Surviving cells have their dormancy depth restored toward 1 at rate 0.25 per
+     month scaled by the dormancy-maintenance parameter.
+    Reawakening and colonization. Each month a dormant cell attempts to exit dormancy with a hazard
+     proportional to a base rate of 0.005, its epigenetic index, the inverse of its dormancy depth and the
+     permissiveness of its host organ. An exit attempt is re-scored by the establishment checkpoint; cells that pass
+     then form an overt lesion if their organ-weighted fitness exceeds a colonization threshold (0.30 in the
+     preferred organ, 0.42 elsewhere) and an acceptance draw of 0.65 succeeds. Failed attempts deepen dormancy
+     by 0.2.
+All random draws are generated from a counter-based scheme keyed to (seed, cell identity, month, process), so
+that each cell's fate is reproducible and independent of execution order, and so that every condition in a sweep re-
+uses the identical stream of random draws; comparisons between conditions are therefore paired at the level of
+individual simulated hosts. Conservation of the cell census and internal consistency of the event ledger were
+checked in all 1,210,000 runs.
+
+2.2 Parameters and tumour-type configurations
+Table 1. Baseline parameter set. Values were chosen by the author so that the ensemble reproduces qualitative features of the
+published cascade (high circulatory attrition, a small persistent dormant reservoir, rare organ-preferential outgrowth); they are not
+measurements and were not fitted to experimental or clinical data.
+
+
+
+                                                                    3
+Parameter                                    Baseline value                               Role in the cascade
+Horizon / time step                          120 months / 1 month                         Length of follow-up for each simulated
+                                                                                          host
+Shedding rate                                2.0 cells/month (Poisson)                    Continuous release of cells from the
+                                                                                          primary tumour (~240 per host)
+Circulating clearance                        0.60 per month (cap 0.99)                    Attrition of circulating cells, modulated
+                                                                                          by immune evasion
+Arrest probability                           0.50 per month                               Lodging of a surviving circulating cell in
+                                                                                          an organ
+Immune-evasion range                         0.30–0.70                                    Per-cell trait halving clearance at the
+                                                                                          upper end
+Establishment checkpoint                     0.65 (+0.20 under high DTC load)             Score threshold for establishment and for
+                                                                                          reawakening
+Seeding fitness threshold                    0.15                                         Minimum organ-weighted fitness
+                                                                                          required to seed
+Initial dormancy depth                       0.80                                         Depth assigned on entering dormancy
+Dormancy restoration rate                    0.25 per month                               Rate at which dormancy depth is restored
+Dormant-DTC clearance                        0.01 per month                               Attrition of dormant cells
+Reawakening base hazard                      0.005 per month                              Base rate of exit attempts from dormancy
+Colonization threshold                       0.30 preferred / 0.42 other                  Organ-weighted fitness required for
+                                                                                          outgrowth
+Colonization acceptance                      0.65                                         Probability an eligible exit attempt yields
+                                                                                          a lesion
+High-load threshold                          40 live DTCs                                 Load above which the checkpoint
+                                                                                          tightens
+
+
+Table 2. Tumour-type configurations. Each configuration differs only in the set of candidate organs and their permissiveness, i.e. in
+the seed-and-soil compatibility profile; all other parameters are shared.
+Tumour-type configuration                    Preferred organ                              Organ permissiveness profile
+Prostate                                     bone                                         bone 0.85, lung 0.25, liver 0.18, lymph
+                                                                                          0.30
+ER+ breast                                   bone                                         bone 0.70, lung 0.40, liver 0.35, brain
+                                                                                          0.20
+Lung                                         lung                                         lung 0.60, bone 0.45, liver 0.40, brain
+                                                                                          0.50
+Melanoma                                     lung                                         lung 0.55, skin 0.50, liver 0.40, brain
+                                                                                          0.45
+Colorectal                                   liver                                        liver 0.75, lung 0.40, bone 0.25,
+                                                                                          peritoneum 0.35
+
+
+
+2.3 Ensembles, perturbations and outcomes
+Each condition was run with 500 independent seeds per tumour-type configuration (2,500 simulated hosts per
+condition). A total of 484 conditions were run, giving 1,210,000 individual simulated histories: an unperturbed
+baseline; 104 single-parameter conditions (a coarse grid over eight control points plus fine grids around each
+transition); 56 onset-timing conditions; 112 pairwise conditions (all 28 pairs at four moderate/strong setting
+combinations); 112 three-parameter conditions (all 56 triples at moderate and at strong settings); and 96 higher-
+order conditions (all 70 four-parameter and 21 five-parameter sets at moderate settings, plus four all-parameter
+sets).
+The eight perturbed control points, each an abstract model parameter rather than an intervention, were: (1)
+shedding rate; (2) clearance of circulating cells; (3) clearance of dormant DTCs; (4) dormancy maintenance
+(stabilization of the dormant state, 0 = baseline, 1 = maximal); (5) global organ permissiveness (all candidate
+organs scaled together); (6) preferred-organ permissiveness (the dominant organ only); (7) the establishment
+checkpoint threshold; and (8) an outgrowth barrier added to the colonization fitness threshold. Moderate and
+strong settings used in combination experiments were, respectively: shedding ×0.5/×0.25; circulating clearance
+
+
+                                                                   4
+×1.3/×1.65; dormant-DTC clearance ×5/×20; dormancy maintenance 0.5/0.9; global permissiveness ×0.6/×0.4;
+preferred-organ permissiveness ×0.5/×0.3; checkpoint threshold 0.75/0.85; outgrowth barrier +0.2/+0.5.
+Outcomes, defined before the combination experiments were run, were: the mean number of dormant DTCs per
+host at month 120 and the fraction of hosts retaining any; the mean number of overt colonizations per host and the
+fraction of hosts with any; the share of lesions in the preferred organ; and full elimination, defined as a host with
+no overt lesion and no dormant DTC at month 120 (cells still in circulation in the final months are not counted).
+Two pre-specified targets were used to classify conditions: lesion control (any overt colonization in ≤1% of hosts)
+and reservoir control (any residual dormant DTC in ≤10% of hosts). Binomial proportions are reported with
+Wilson 95% confidence intervals; with 2,500 runs per condition the half-width is at most ~2.0 percentage points.
+Pairwise interaction was quantified as the ratio of the observed mean outcome under the pair to the product of the
+two single-parameter effects relative to baseline (ratio <1 indicates a greater-than-multiplicative reduction, >1 a
+sub-multiplicative one). In timing experiments, the perturbation was inactive until a specified onset month and
+active thereafter.
+
+
+3. Results
+3.1 The unperturbed cascade reproduces metastatic inefficiency, a persistent dormant
+reservoir and organotropism
+Across 2,500 unperturbed simulated hosts, 239.9 cells per host entered the circulation over 120 months. Attrition
+was dominated by the circulation: 94.5% of all disseminated cells were cleared, 215.5 per host while circulating
+and 5.0 after seeding, with a further 6.1 eliminated at the establishment checkpoint. Of the ~140 checkpoint
+evaluations per host, only 16.6 passed. At the end of the horizon 10.38 dormant DTCs per host remained,
+representing 4.3% of all cells shed; every single simulated host (100%) retained at least one dormant DTC, and
+2.2 cells per host were still in circulation.
+Outgrowth was rare and strongly organ-biased. Exit attempts from dormancy occurred 0.49 times per host and
+52% of them produced a lesion, giving 0.255 overt colonizations per host; 21.7% of hosts (95% CI 20.1%–23.4%)
+developed any overt metastasis, and 94.7% of all lesions arose in the configuration's preferred organ. The
+quantitative shape of the cascade — efficient early dissemination, massive attrition, a large residual population of
+solitary dormant cells and a very small fraction progressing to macroscopic disease — was an emergent property
+of the per-step probabilities rather than an imposed outcome, and is qualitatively consistent with the cell-
+accounting literature [1,2].
+Burden differed systematically between tumour-type configurations in proportion to the permissiveness of the
+dominant organ (Table 3). The bone-tropic prostate configuration (preferred-organ permissiveness 0.85) carried
+the largest reservoir and the highest colonization rate; the melanoma configuration, whose permissiveness is
+spread across four moderately permissive organs, carried the lowest. In configurations with a single dominant
+organ (prostate, ER+ breast, colorectal) every lesion in simulated populations arose in that organ, whereas the lung
+and melanoma configurations, with flatter permissiveness profiles, produced 25% and 30% of lesions at secondary
+sites.
+Table 3. Baseline cascade outcomes in simulated populations (500 hosts per configuration; 2,500 total).
+Configuration      Cells shed         Cleared            Dormant            Overt lesions      Hosts with any   Lesions in
+                   (mean)                                DTCs at            per host           lesion           preferred
+                                                         month 120                                              organ
+Prostate           240.2              93.35%             12.06              0.500              39.6%            100.0%
+ER+ breast         239.4              94.54%             10.02              0.238              21.0%            100.0%
+Lung               239.3              94.92%             9.76               0.144              13.6%            75.0%
+Melanoma           240.3              95.13%             9.41               0.108              10.0%            70.4%
+
+
+                                                                 5
+Colorectal         240.2              94.31%                10.65             0.284              24.4%                100.0%
+All                239.9              94.45%                10.38             0.255              21.7%                94.7%
+configurations
+
+
+
+
+Figure 1. Baseline cascade by tumour-type configuration in simulated populations. (A) Fraction of disseminated cells cleared by
+month 120. (B) Mean dormant DTCs remaining per host at month 120. (C) Mean overt colonizations per host, separated into the
+preferred organ and all other organs.
+
+3.2 Lesion control and reservoir control are separable endpoints
+The clearest result of the single-parameter sweeps (Figure 2) was a dissociation between the two endpoints.
+Perturbations acting downstream of seeding — stabilizing dormancy, or raising the barrier to outgrowth — were
+highly effective against overt disease and completely ineffective against the reservoir. Maximal dormancy
+maintenance abolished overt colonization entirely (0 lesions in 2,500 simulated hosts) while the dormant reservoir
+rose slightly, from 10.38 to 10.59 DTCs per host, because cells that would otherwise have attempted reawakening
+(and sometimes died in the attempt) instead persisted. An outgrowth barrier of +0.5 reduced the fraction of hosts
+with any lesion to 0.6% and +0.6 to zero, again with the reservoir unchanged (10.58 DTCs per host). Neither
+parameter produced a single fully eliminated host at any setting tested.
+The converse also held: there is no setting of these parameters at which reservoir control is achieved without
+acting earlier in the cascade. Only four of the eight control points reached both targets alone (Table 4), and all four
+act before or at the moment of establishment, or directly on the dormant population itself.
+Table 4. First tested setting of each single control point meeting each pre-specified target, with the best outcome attained anywhere in
+that sweep. Lesion control is achievable through six of eight control points; joint lesion and reservoir control through only four.
+Control point              Setting reaching           Setting reaching both      Best full elimination       Lowest overt lesions
+                           lesion control (≤1% of     targets                    attained                    per host attained
+                           hosts)
+Shedding rate              0.1                        0.01                       100.0%                      0.0000
+Circulating clearance      not reached                not reached                2.3%                        0.0636
+Dormant-DTC                50                         100                        94.1%                       0.0016
+clearance
+Dormancy                   0.94                       not reached                0.0%                        0.0000
+maintenance
+Global organ               0.45                       0.2                        100.0%                      0.0000
+permissiveness
+Preferred-organ            0.4                        not reached                0.7%                        0.0096
+permissiveness
+Establishment              0.775                      0.875                      100.0%                      0.0000
+checkpoint
+Outgrowth barrier          0.5                        not reached                0.0%                        0.0000
+
+
+
+
+                                                                    6
+Figure 2. Single-parameter dose-response in simulated populations (2,500 hosts per point). Red: overt colonizations relative to
+baseline; purple: dormant reservoir relative to baseline; black dashed: fraction of hosts with full elimination. Axes for shedding and
+permissiveness parameters are inverted so that stronger perturbation is to the right in every panel. Note the flat purple traces for
+dormancy maintenance and the outgrowth barrier: lesions disappear while the reservoir does not.
+
+3.3 The establishment checkpoint behaves as the dominant control point and as a
+tipping point
+Of the four control points capable of clearing both lesions and reservoir, the establishment checkpoint produced
+the steepest response (Figure 2, Table 5). Raising the threshold from the baseline 0.65 to 0.70 left the system
+essentially unchanged (0.6% of hosts fully eliminated); by 0.85 the same perturbation eliminated the cascade in
+86.3% of hosts and by 0.875–0.90 in 94.0%–98.3%, with no overt lesions at all beyond 0.825. A 23% tightening
+of a single scoring threshold therefore moved the system from essentially no effect to near-complete elimination,
+the sharpest transition observed anywhere in the parameter space.
+Global organ permissiveness showed a similar but shallower transition: a ×0.45 reduction eliminated the cascade
+in only 4.7% of hosts, ×0.3 in 48.6%, and ×0.2 in 95.2%. Shedding and dormant-DTC clearance, in contrast,
+produced smooth and strongly saturating responses (Figure 6): a 5-fold increase in dormant-DTC clearance
+removed 65% of the reservoir, ×20 removed 92%, ×50 97.5% and ×100 99.4%; each further increment bought
+progressively less, because the residual reservoir is increasingly composed of the most immune-evasive cells.
+Clearance of circulating cells was the weakest control point in the system. Because baseline attrition in the
+circulation is already high, even the strongest setting tested (×1.65, which saturates the per-month clearance cap)
+left 3.85 dormant DTCs per host, lesions in 6.3% of hosts and full elimination in only 2.3%. Further pressure on
+an already efficient step yielded almost nothing — the computational counterpart of the observation that early
+cascade steps are not where metastasis is lost [1,2].
+Table 5. Selected single-parameter dose-response points in simulated populations (2,500 hosts per row). Full tables for all 104 single-
+parameter conditions are in the accompanying dataset.
+Control         Setting          Dormant          Hosts with       Lesions per      Hosts with       Lesions in       Full
+point                            DTCs             any DTC          host             any lesion       preferred        elimination
+                                                                                                     organ
+Unperturbed     —                10.38            100.0%           0.2548           21.7%            94.7%            0.0%
+Establishmen    0.7              4.38             99.4%            0.0764           7.3%             96.3%            0.6%
+t checkpoint
+
+
+                                                                   7
+Establishmen   0.75    1.71   86.2%    0.0108   1.1%    100.0%   13.6%
+t checkpoint
+Establishmen   0.8     0.53   45.6%    0.0008   0.1%    100.0%   54.4%
+t checkpoint
+Establishmen   0.85    0.14   13.7%    0.0000   0.0%    —        86.3%
+t checkpoint
+Establishmen   0.875   0.06   6.0%     0.0000   0.0%    —        94.0%
+t checkpoint
+Establishmen   0.9     0.02   1.7%     0.0000   0.0%    —        98.3%
+t checkpoint
+Global organ   0.6     5.16   99.5%    0.0444   4.3%    100.0%   0.4%
+permissivene
+ss
+Global organ   0.45    3.02   95.2%    0.0084   0.8%    100.0%   4.7%
+permissivene
+ss
+Global organ   0.4     2.27   88.2%    0.0024   0.2%    100.0%   11.8%
+permissivene
+ss
+Global organ   0.3     0.87   51.4%    0.0000   0.0%    —        48.6%
+permissivene
+ss
+Global organ   0.25    0.35   27.2%    0.0000   0.0%    —        72.8%
+permissivene
+ss
+Global organ   0.2     0.05   4.8%     0.0000   0.0%    —        95.2%
+permissivene
+ss
+Dormant-       5       3.59   97.5%    0.1004   9.4%    93.6%    2.2%
+DTC
+clearance
+Dormant-       20      0.83   56.9%    0.0296   2.9%    98.6%    42.0%
+DTC
+clearance
+Dormant-       50      0.26   23.2%    0.0084   0.8%    100.0%   76.0%
+DTC
+clearance
+Dormant-       75      0.12   12.0%    0.0036   0.4%    100.0%   87.7%
+DTC
+clearance
+Dormant-       100     0.06   5.7%     0.0016   0.2%    100.0%   94.1%
+DTC
+clearance
+Shedding       0.5     4.76   99.2%    0.1008   9.4%    93.7%    0.8%
+rate
+Shedding       0.25    2.25   87.9%    0.0308   3.0%    89.6%    11.9%
+rate
+Shedding       0.1     0.74   47.5%    0.0076   0.8%    94.7%    52.4%
+rate
+Shedding       0.05    0.32   24.8%    0.0012   0.1%    100.0%   75.2%
+rate
+Shedding       0.01    0.07   6.2%     0.0000   0.0%    —        93.8%
+rate
+Circulating    1.3     6.80   99.9%    0.1388   12.9%   93.1%    0.1%
+clearance
+Circulating    1.5     5.00   99.3%    0.0908   8.6%    95.2%    0.6%
+clearance
+Circulating    1.65    3.85   97.6%    0.0636   6.3%    95.0%    2.3%
+clearance
+Preferred-     0.7     7.96   100.0%   0.0768   7.3%    84.4%    0.0%
+organ
+permissivene
+
+
+
+                                       8
+ss
+Preferred-      0.5              7.02             99.9%           0.0244           2.4%             50.8%            0.1%
+organ
+permissivene
+ss
+Preferred-      0.3              6.24             99.6%           0.0096           0.9%             0.0%             0.4%
+organ
+permissivene
+ss
+Preferred-      0.2              6.23             99.3%           0.0116           1.1%             0.0%             0.7%
+organ
+permissivene
+ss
+
+
+
+
+Figure 3. Saturation of single-parameter effects. Percentage reduction in the dormant reservoir (A) and in overt colonizations (B)
+along each sweep, ordered from the weakest to the strongest tested setting. Dormant-DTC clearance and shedding show classical
+diminishing returns; the establishment checkpoint reaches near-complete suppression within a narrow range.
+
+3.4 Organ-selective reduction of permissiveness redirects rather than prevents
+colonization
+Reducing permissiveness of the preferred organ alone — the computational analogue of closing the single most
+congenial soil — suppressed overt disease but relocated it. At ×0.3 the fraction of hosts with any lesion fell from
+21.7% to 0.9%, yet the share of lesions arising in the preferred organ fell to 0%: every remaining lesion in
+simulated populations had moved to a secondary organ. At ×0.2 the overt rate stopped falling (1.1%), a floor set
+by colonization at the redirected sites. The dormant reservoir, meanwhile, was only modestly reduced (10.38 →
+6.24 DTCs per host) because cells excluded from the dominant organ simply seeded elsewhere, and full
+elimination never exceeded 0.7% of hosts.
+Scaling all organs together behaved completely differently, producing both lesion and reservoir control at ×0.2
+(95.2% full elimination). The contrast is the clearest demonstration in this study of a seed-and-soil system with
+substitutable soils: what limits the burden is the total availability of permissive tissue, not the availability of the
+single best tissue. Consistent with this, the interaction analysis showed that combining global and preferred-organ
+reduction was strongly greater-than-multiplicative on the reservoir (observed/expected ratio 0.21 at ×0.4 + ×0.3),
+because the first perturbation removes the alternative sites into which the second would otherwise redirect cells.
+
+3.5 Tumour-type organotropism profiles set the difficulty of control
+The five configurations differed only in their organ-permissiveness profiles, yet that single difference changed the
+strength of perturbation required by a wide margin (Table 6, Figure 4). At a checkpoint threshold of 0.85, full
+elimination was achieved in 76.8% of prostate-configuration hosts but 91.8% of lung-configuration hosts; the
+
+
+                                                                  9
+difference was far larger for permissiveness reduction, where a ×0.3 scaling eliminated the cascade in 9.8% of
+prostate hosts versus 92.4% of melanoma hosts. Resistance tracked the permissiveness of the dominant organ: a
+single highly congenial site (bone at 0.85 for prostate) both enlarges the reservoir and retains it under perturbation,
+so that global permissiveness must be scaled to ×0.15 and the checkpoint to 0.90 before the prostate configuration
+behaves like the others. By contrast, perturbations acting on the dormant population itself were nearly
+configuration-independent (92.6%–96.0% across configurations), since they bypass tissue compatibility entirely.
+Table 6. Full-elimination fraction by tumour-type configuration under matched single-parameter perturbations (500 simulated hosts
+per cell).
+Configuration        Checkpoint 0.85       Checkpoint 0.875      Global                Global                Dormant-DTC
+                                                                 permissiveness        permissiveness        clearance ×100
+                                                                 ×0.3                  ×0.2
+Prostate             76.8%                 88.6%                 9.8%                  76.2%                 92.8%
+ER+ breast           87.8%                 95.6%                 35.6%                 100.0%                94.4%
+Lung                 91.8%                 96.4%                 78.6%                 100.0%                96.0%
+Melanoma             89.6%                 96.6%                 92.4%                 100.0%                94.8%
+Colorectal           85.6%                 92.8%                 26.6%                 100.0%                92.6%
+
+
+
+
+Figure 4. Tumour-type dependence of control thresholds in simulated populations. Full-elimination fraction against the
+establishment checkpoint threshold (left), global organ permissiveness (centre, axis inverted) and dormant-DTC clearance multiplier
+(right, log scale), by configuration. Tissue-compatibility perturbations separate the configurations; perturbation of the dormant
+population does not.
+
+3.6 Combinations: one dominant control point substitutes for several weaker ones
+Of 112 two-parameter conditions, 9 met both targets, and every one of them included the establishment
+checkpoint at 0.85 (Table 7, Figure 5). The best pairs reached 98.9% full elimination (checkpoint 0.85 with
+dormant-DTC clearance ×20, and checkpoint 0.85 with global permissiveness ×0.4), whereas the best pair not
+involving the checkpoint reached only 84.5%. With three parameters, 26 of 112 conditions met both targets,
+including 6 that excluded the checkpoint: combinations of strong dormant-DTC clearance with reduced global and
+preferred-organ permissiveness reached 96.9%, and strong shedding reduction with dormant-DTC clearance and
+reduced permissiveness reached 95.8%. Three well-chosen perturbations of secondary control points therefore
+substituted for one perturbation of the dominant one, at the cost of requiring all three to be strong.
+Breadth was no substitute for depth. None of the 70 four-parameter or 21 five-parameter combinations at
+moderate settings met both targets (best 85.6% and 74.5% respectively), and even all eight control points
+perturbed moderately together reached only 94.3%; all eight at strong settings reached 100% and all seven
+excluding the checkpoint at strong settings 99.7%. Across the 196 pairwise comparisons, interactions were close
+to multiplicative overall (median observed/expected ratio 1.00 for the reservoir and 0.96 for lesions), with two
+informative exceptions: greater-than-multiplicative suppression when permissiveness perturbations were
+combined with each other (ratio 0.21) or with the checkpoint (0.37–0.54), and sub-multiplicative, partially
+
+
+                                                                10
+redundant behaviour when the checkpoint was combined with circulating clearance (ratio 1.38–1.42), two routes
+that remove the same cells.
+Table 7. Representative combinations meeting both pre-specified targets in simulated populations (2,500 hosts per row); the full list
+of 38 qualifying conditions is in the accompanying dataset.
+Combination                Parameters                 Hosts with any lesion      Hosts with any             Full elimination
+                           perturbed                                             dormant DTC
+shedding 0.25 +            2                          0.00%                      3.08%                      96.92%
+checkpoint 0.85
+dormant-DTC                2                          0.00%                      1.12%                      98.88%
+clearance 20 +
+checkpoint 0.85
+global permissiveness      2                          0.00%                      1.12%                      98.88%
+0.4 + checkpoint 0.85
+checkpoint 0.85 +          2                          0.00%                      5.16%                      94.84%
+preferred-organ
+permissiveness 0.3
+dormant-DTC                3                          0.00%                      0.04%                      99.96%
+clearance 20 + global
+permissiveness 0.4 +
+checkpoint 0.85
+dormant-DTC                3                          0.00%                      3.08%                      96.92%
+clearance 20 + global
+permissiveness 0.4 +
+preferred-organ
+permissiveness 0.3
+shedding 0.25 +            3                          0.00%                      4.24%                      95.76%
+dormant-DTC
+clearance 20 + global
+permissiveness 0.4
+shedding 0.25 +            3                          0.04%                      6.32%                      93.64%
+circulating clearance
+1.65 + dormant-DTC
+clearance 20
+all seven except the       7                          0.00%                      0.28%                      99.72%
+checkpoint (strong)
+all eight (moderate)       8                          0.00%                      5.72%                      94.28%
+all eight (strong)         8                          0.00%                      0.00%                      100.00%
+
+
+
+
+Figure 5. Combination landscape. (A) Best full-elimination fraction for each pair of control points, taken as the maximum over the
+four moderate/strong setting combinations tested for that pair. (B) Best outcome attained as a function of the number of parameters
+
+
+
+                                                                  11
+perturbed simultaneously, with and without the establishment checkpoint; sets of four to six parameters were run only at moderate
+settings, so the sizes are not directly comparable and the dip at four to six reflects setting strength, not combination size.
+
+3.7 Efficacy decays with the timing of onset once the reservoir is seeded
+Because the dormant reservoir accumulates early and persists, the benefit of a perturbation depended strongly on
+when it began (Figure 6). A moderate six-parameter bundle applied from month 1 fully eliminated the cascade in
+87.4% of hosts; the same bundle starting at month 12 reached 84.4%, at month 36 69.6%, at month 60 40.4%, at
+month 84 9.2% and at month 108 0.04%. Tightening the checkpoint to 0.80 showed the same pattern (54.4% →
+8.1% → 1.4% for onset at months 1, 36 and 60).
+The decay is a direct consequence of where each perturbation acts. Parameters that operate before or at
+establishment lose their power as soon as cells have seeded: with shedding reduced from month 60 the reservoir
+still stood at 5.39 DTCs per host, about half the unperturbed value, showing that half of the eventual reservoir is
+already seeded by that point and is untouchable by upstream perturbation. Perturbation of dormant-DTC clearance
+was the exception, retaining essentially its full effect on the reservoir regardless of onset (0.83 DTCs per host from
+month 1 versus 0.87 from month 84), although late onset allowed more lesions to form in the interim (0.030 →
+0.146 lesions per host). In other words, once the reservoir exists, only perturbations directed at the reservoir itself
+remain useful — and they remove cells without reversing colonizations that have already occurred.
+Table 8. Full-elimination fraction by onset month of the perturbation (2,500 simulated hosts per cell).
+Perturbatio      Month 1          Month 12         Month 24         Month 36         Month 60         Month 84     Month 108
+n
+Six-             87.4%            84.4%            78.4%            69.6%            40.4%            9.2%         0.0%
+parameter
+moderate
+bundle
+Checkpoint       54.4%            31.6%            16.9%            8.1%             1.4%             0.3%         0.0%
+threshold
+0.80
+Global           11.8%            7.2%             4.2%             2.3%             0.3%             0.0%         0.0%
+permissivene
+ss ×0.4
+Shedding         11.9%            6.7%             3.8%             2.1%             0.6%             0.1%         0.0%
+×0.25
+Dormant-         42.0%            41.9%            41.6%            41.2%            39.4%            35.6%        9.2%
+DTC
+clearance
+×20
+Dormancy         0.0%             0.0%             0.0%             0.0%             0.0%             0.0%         0.0%
+maintenance
+0.8
+Circulating      0.6%             0.2%             0.2%             0.1%             0.1%             0.0%         0.0%
+clearance
+×1.5
+
+
+
+
+                                                                  12
+Figure 6. Timing of onset. (A) Full-elimination fraction and (B) overt colonizations per host as a function of the month in which the
+perturbation is switched on, over the 120-month horizon. Perturbations acting upstream of establishment lose efficacy steeply;
+perturbation of dormant-DTC clearance retains its effect on the reservoir but not on lesions already formed.
+
+
+
+4. Discussion
+Simulating 1.21 million individual metastatic histories produced four findings that bear on how the metastatic
+cascade is thought to be controlled.
+First, the two endpoints that are usually conflated — overt metastatic disease and the burden of disseminated
+tumour cells — came apart cleanly. Stabilizing dormancy or raising the barrier to outgrowth drove overt
+colonization to zero while leaving the dormant reservoir at or slightly above its unperturbed size of ~10 DTCs per
+host. A host in that state is lesion-free and still fully loaded. This is a quantitative restatement of a long-standing
+concern in the dormancy field: measures that enforce quiescence address the manifestation and not the reservoir,
+and any subsequent loss of control returns the system to its original risk [3]. The model makes the asymmetry
+explicit — in this system, no amount of dormancy stabilization converts into reservoir clearance, because the
+parameter acts strictly downstream of seeding.
+Second, the dominant control point was establishment in the distant organ, not survival in transit. Increasing
+clearance of circulating cells, already an efficient step, produced the weakest response of any parameter tested,
+whereas the checkpoint governing whether an arrested cell is permitted to establish produced the steepest. This
+ordering matches the experimental consensus that early cascade steps are efficiently completed and that the rate-
+limiting failures occur after extravasation, at the initiation and maintenance of growth [1,2,5]. We would
+emphasize, however, that the checkpoint in this model is implemented as a step-like score threshold, and a large
+part of the sharpness of its tipping point (0.6% of hosts eliminated at 0.70 versus 86.3% at 0.85) is attributable to
+that functional form rather than to any biological claim. The robust part of the finding is the ordering of control
+points and the fact that establishment is where perturbation is leveraged; the abruptness of the transition is model-
+structure dependent.
+Third, organotropism behaved as a property of the whole landscape of available tissue rather than of the single
+preferred organ. Closing the dominant organ alone did not prevent colonization: it moved it, with the preferred-
+organ share of lesions falling to 0% while the total did not fall below ~1% of hosts, and with the reservoir barely
+reduced. Scaling permissiveness across all candidate organs, by contrast, achieved both lesion and reservoir
+control. The practical implication for interpreting seed-and-soil phenomena is that organ-selective resistance
+should be expected to produce organ-shifted relapse patterns in a system with substitutable soils, and that a drop in
+metastases at the classical site is not by itself evidence of reduced disseminated burden. The configuration
+comparison reinforces this: resistance to every tissue-directed perturbation scaled with the permissiveness of the
+
+
+                                                                  13
+dominant organ, with the bone-tropic prostate configuration requiring markedly stronger perturbation than lung-
+or melanoma-like profiles, while perturbation of the dormant population itself was almost configuration-
+independent.
+Fourth, timing dominated. The same perturbation applied from the first month or from month 60 differed by more
+than a factor of two in outcome, and by month 108 it was worthless, because the reservoir that determines the
+endpoint is laid down early and is invisible to anything acting upstream of it. Combination results point the same
+way: breadth did not substitute for depth — perturbing all eight control points moderately was inferior to
+perturbing two strongly when one was the checkpoint — and interactions between control points were close to
+multiplicative except where two parameters acted on the same cells (sub-multiplicative, partly redundant) or
+where one removed the escape route the other created (greater-than-multiplicative).
+Taken together, the simulations describe a system in which the metastatic burden is set early, at the interface
+between the arrested cell and the receiving tissue, and in which the dormant reservoir is the quantity that survives
+almost every intervention that is not aimed directly at it. These are structural hypotheses generated by a model, not
+measurements; their value is in specifying what to measure — for instance, whether reductions in overt lesion
+rates in any experimental system are accompanied by proportional reductions in DTC burden, and whether organ-
+selective perturbations shift the distribution of lesions rather than their number.
+
+
+5. Limitations
+This is a computational study of simulated cell populations. Every rate and threshold in the model was set by the
+author to produce a qualitatively plausible cascade and none was measured, fitted to experimental data or
+calibrated against patient outcomes; the perturbations examined here are abstract model parameters, not therapies,
+and nothing in this work supports any clinical, diagnostic, prognostic or treatment claim. All numbers reported
+above describe the behaviour of the model, not of any biological system.
+   Uncalibrated parameters. Absolute values — 240 cells shed per decade, 94.5% clearance, ~10 residual DTCs,
+    21.7% colonization — follow from the chosen parameter set. Effect sizes, and in particular the settings at
+    which transitions occur, would change under a different calibration; only the qualitative ordering of control
+    points should be regarded as a candidate result.
+   Threshold functional form. The establishment checkpoint is a hard score threshold with a load-dependent
+    increment. Its unusually steep dose-response is in part an artefact of that step function; a graded or stochastic
+    establishment rule would be expected to soften the tipping point, and possibly to reduce the dominance of this
+    control point relative to organ permissiveness.
+   Absent biology. The model contains no spatial structure, no explicit vasculature or angiogenic switch, no
+    explicit immune cell populations (immune pressure enters only as a per-cell evasion score modulating
+    clearance), no tumour-cell proliferation or clonal evolution after seeding, no treatment of the primary tumour,
+    no micrometastatic mass dormancy as distinct from single-cell dormancy, and no host mortality or competing
+    risks. Lesion size, detectability and symptom onset are not represented: an 'overt colonization' is a state
+    transition, not a measured tumour.
+   Single model structure. All conclusions derive from one model topology. Structural uncertainty was not
+    explored; a model in which, for example, reawakening were driven by niche remodelling rather than by a per-
+    cell hazard could reorder the control points.
+   Tumour-type configurations are stylized. The five configurations differ only in organ-permissiveness profiles
+    chosen to reproduce well-known tropisms; they carry no tumour-specific biology, so differences between
+    them should be read as consequences of tropism profile alone.
+
+
+
+
+                                                         14
+   No external validation. The model has not been compared against DTC burden data, autopsy series,
+    recurrence timing distributions or any other empirical dataset. Agreement with the qualitative structure
+    described in the cited literature was a design target, not an independent test.
+
+
+6. Conclusions
+In an ensemble of 1,210,000 simulated metastatic histories across five organotropism profiles, the metastatic
+burden was controlled principally at the establishment of arrested cells in a distant organ and by the total amount
+of permissive tissue available to them, and only weakly by attrition in the circulation. Suppressing overt lesions
+and emptying the dormant reservoir were separable outcomes: dormancy-stabilizing and outgrowth-blocking
+perturbations produced lesion-free hosts that retained their entire reservoir of ~10 dormant DTCs, whereas joint
+control required perturbation at or before establishment, or direct clearance of dormant cells with strongly
+diminishing returns. Reducing the permissiveness of the preferred organ alone redirected colonization to
+secondary organs rather than preventing it, and resistance to tissue-directed perturbation scaled with the
+permissiveness of the dominant organ, making the bone-tropic configuration consistently the hardest to control.
+Finally, efficacy was front-loaded in time: perturbations beginning after the reservoir had been seeded lost most of
+their effect. These results are hypotheses about the architecture of the cascade generated in a simulated system;
+they identify DTC burden, organ redistribution and timing as the quantities that experimental work would need to
+measure to test them.
+
+
+Data and code availability
+All simulation code, parameter files, per-run output and analysis scripts underlying this study are held by the
+author on a local workstation and are available on request. The archive comprises: the simulation implementation
+and its parameter file; six sweep datasets containing one record per simulated host (1,210,000 records in total, ~26
+MB compressed) together with per-condition summaries for all 484 conditions; derived analysis tables for single-
+parameter dose-response and thresholds, per-configuration thresholds, pairwise interaction, qualifying
+combinations and onset timing; and the figure-generation scripts used to produce Figures 1–6. No human, animal
+or patient data of any kind were used.
+
+
+Competing interests and funding
+The author declares no competing interests. The work received no funding.
+
+
+References
+[1] Luzzi KJ, MacDonald IC, Schmidt EE, Kerkvliet N, Morris VL, Chambers AF, Groom AC. Multistep nature of metastatic
+inefficiency: dormancy of solitary cells after successful extravasation and limited survival of early micrometastases. Am J
+Pathol. 1998;153(3):865–873. doi:10.1016/S0002-9440(10)65628-3
+[2] Chambers AF, Groom AC, MacDonald IC. Dissemination and growth of cancer cells in metastatic sites. Nat Rev Cancer.
+2002;2(8):563–572. doi:10.1038/nrc865
+[3] Aguirre-Ghiso JA. Models, mechanisms and clinical evidence for cancer dormancy. Nat Rev Cancer. 2007;7(11):834–846.
+doi:10.1038/nrc2256
+[4] Paget S. The distribution of secondary growths in cancer of the breast. Lancet. 1889;133(3421):571–573.
+doi:10.1016/S0140-6736(00)49915-0
+[5] Massagué J, Obenauf AC. Metastatic colonization by circulating tumour cells. Nature. 2016;529(7586):298–306.
+doi:10.1038/nature17038
+
+
+                                                             15
+
