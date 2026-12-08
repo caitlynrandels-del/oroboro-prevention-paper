@@ -10,8 +10,3 @@ Statistical post-processing used for the prevention-lever manuscript: confidence
 - `analysis/bliss_interactions.csv`: pairwise lever interactions.
 
 The script reads raw sweep tables from a local `oroboro-prevention-sim` working folder that is not part of this repository, so the script is included for transparency and the output tables are the results.
-
-## Copyright / License
-Copyright (c) 2026 Caitlyn Connor Randels. All rights reserved.
-
-Viewing and interacting with the site at https://ccrandels.com/ is permitted. Copying, modifying, redistributing, or reusing the code, design, data, or concepts (including Oroboro, Orb logic, Unified System, and RMF) without written permission is prohibited.
